@@ -28,12 +28,16 @@ def main() -> None:
     assert RECIPE.strip(), "recipe must not be only whitespace"
     # Atomic write: temp file in the same directory, then rename.
     # Never deletes /output itself (the grader may run with a root-owned
-    # output dir inside a sticky parent).
+    # output dir inside a sticky parent). The grader reads the output as a
+    # different user, so the file must be world-readable (0644): a file from
+    # tempfile.mkstemp is 0600 and keeps that mode across the rename.
     fd, tmp = tempfile.mkstemp(dir=out_dir, prefix=".entry-", suffix=".tmp")
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(data)
+        os.chmod(tmp, 0o644)
         os.replace(tmp, os.path.join(out_dir, "entry.txt"))
+        os.chmod(os.path.join(out_dir, "entry.txt"), 0o644)
     except BaseException:
         try:
             os.unlink(tmp)
